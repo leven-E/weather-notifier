@@ -1,0 +1,10 @@
+[Unit]
+Description=Check pressure hourly from 07:00 to 21:00 JST
+
+[Timer]
+OnCalendar=*-*-* 07..21:00:00 Asia/Tokyo
+AccuracySec=1s
+Unit=weather-teams-alert.service
+
+[Install]
+WantedBy=timers.target

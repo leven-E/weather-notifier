@@ -68,6 +68,55 @@ class DiscordNotifier(Notifier):
             # Bot Channelが設定されていない場合はWebhookにフォールバック
             self.send(message)
 
+class TeamsNotifier:
+    """Teams Workflows の Webhook に通知文の Adaptive Card を送る。"""
+
+    def __init__(self, webhook_url):
+        self.webhook_url = webhook_url
+
+    def send(self, message, *, title="気圧急変のお知らせ", chart_lines=()):
+        elements = [
+            {"type": "TextBlock", "text": title,
+             "size": "medium", "weight": "bolder", "wrap": True},
+            {"type": "TextBlock", "text": message, "wrap": True},
+        ]
+        if chart_lines:
+            heading, *rows = chart_lines
+            elements.append({"type": "TextBlock", "text": heading, "size": "small", "wrap": True})
+            # Markdown が連続する空白を詰めないように、行ごとの桁位置を維持する。
+            elements.extend({
+                "type": "TextBlock", "text": row.replace(" ", "\u00a0"),
+                "fontType": "monospace", "size": "small", "spacing": "none",
+            } for row in rows)
+        payload = {
+            "type": "message",
+            "attachments": [{
+                "contentType": "application/vnd.microsoft.card.adaptive",
+                "contentUrl": None,
+                "content": {
+                    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                    "type": "AdaptiveCard",
+                    "version": "1.2",
+                    "body": elements,
+                },
+            }],
+        }
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        if len(body) > 28 * 1024:
+            raise ValueError("Teams 通知が 28 KB を超えています。")
+
+        try:
+            response = requests.post(
+                self.webhook_url, data=body, headers={"Content-Type": "application/json"},
+                timeout=20, allow_redirects=False,
+            )
+        except requests.RequestException:
+            raise RuntimeError("Teams Webhook に接続できませんでした。") from None
+        if not 200 <= response.status_code < 300:
+            raise RuntimeError(f"Teams Webhook が HTTP {response.status_code} を返しました。")
+        return response.status_code
+
+
 # 将来的なGoogle Homeの実装予定地
 class GoogleHomeNotifier(Notifier):
     def __init__(self):

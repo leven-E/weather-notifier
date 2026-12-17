@@ -132,6 +132,10 @@ class WeatherService:
         self._geocode_cache[city_name] = result
         return result
 
+    def register_location(self, key, lat, lon, name):
+        """都市名のキーに対して、任意の座標と表示名を登録する（Geocoding を使わない固定の地点用）。"""
+        self._geocode_cache[key] = {"lat": lat, "lon": lon, "name": name}
+
     def get_coords(self, city_name):
         """都市名から座標を取得（Geocoding API経由）"""
         return self.geocode(city_name)

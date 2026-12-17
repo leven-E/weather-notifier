@@ -1,0 +1,10 @@
+[Unit]
+Description=Check pressure and notify Microsoft Teams
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/weather-notifier
+EnvironmentFile=-%h/weather-notifier/.env
+ExecStart=%h/weather-notifier/.venv/bin/python %h/weather-notifier/teams_alert.py

@@ -71,6 +71,7 @@ def test_user_settings_path_is_overridable(tmp_path, monkeypatch):
 
 
 def test_once_sends_one_webhook_without_bot_token(monkeypatch, capsys):
+    monkeypatch.delenv("WEBHOOK_URL", raising=False)
     sent = []
 
     class FakeWeatherService:
